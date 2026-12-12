@@ -1,4 +1,4 @@
-[submodule "extras/arduino-libraries"]
-	path = extras/arduino-libraries
+[submodule "extras/arduino-libraries/xiaozhi-arduino"]
+	path = extras/arduino-libraries/xiaozhi-arduino
 	url = git@github.com:coloz/xiaozhi-arduino.git
 	branch = main
