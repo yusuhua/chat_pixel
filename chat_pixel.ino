@@ -22,6 +22,8 @@
 #define BOARD_AUDIO_OUTPUT_BCLK 12
 #define BOARD_AUDIO_OUTPUT_WS 11
 #define BOARD_AUDIO_OUTPUT_DATA 13
+// 自定义配置项，防止初始化期间喇叭杂音
+#define BOARD_AUDIO_OUTPUT_SD 17
 
 #ifndef XIAOZHI_DEVICE_BOARD_TYPE
 #define XIAOZHI_DEVICE_BOARD_TYPE "chat-pixel-s3"
@@ -325,6 +327,9 @@ void setup() {
 #endif
   delay(250);
 
+  // 喇叭静音
+  pinMode(BOARD_AUDIO_OUTPUT_SD, INPUT_PULLDOWN);
+
   // 优先尝试从外部PSRAM分配
   if (psramFound()) {
     heap_caps_malloc_extmem_enable(0);
@@ -430,15 +435,40 @@ void setup() {
                 audioConfig.enableWakeWordInterruption ? "on" : "off");
 
   // 设备激活验证
-  if (provisioning.activation.present && !provisioning.activation.code.empty()) {
-    Serial.printf("[xiaozhi] activation code=%s message=%s\n",
+  std::string activationCode;
+  uint32_t lastCheckMs = millis();
+  while (provisioning.activation.present && !provisioning.activation.code.empty()) {
+    if (provisioning.activation.code != activationCode) {
+      activationCode = provisioning.activation.code;
+      Serial.printf("[xiaozhi] activation code=%s message=%s\n",
                   provisioning.activation.code.c_str(),
                   provisioning.activation.message.c_str());
-    dma_display->clearScreen();
-    drawIcon(connection_48, 8, 0, CONNECTION_48_WIDTH, CONNECTION_48_HEIGHT);
-    dma_display->setCursor(0, 48);
-    dma_display->print("Startup Failed");
-    return;
+      dma_display->clearScreen();
+      drawIcon(connection_48, 8, 0, CONNECTION_48_WIDTH, CONNECTION_48_HEIGHT);
+      dma_display->setCursor(0, 48);
+      dma_display->printf("XiaoZhi code:%s", activationCode.c_str());
+    }
+    if (millis() - lastCheckMs >= 1000) {
+      lastCheckMs = millis();
+      xiaozhi::ProvisioningResult updatedProvisioning;
+      std::string refreshError;
+      const bool configured = xiaozhi::ArduinoOfficialService::configure(
+        config, updatedProvisioning, refreshError, serviceOptions);
+      if (updatedProvisioning.activation.present && !updatedProvisioning.activation.code.empty()) {
+        provisioning = updatedProvisioning;
+      } else if (configured) {
+        Serial.println("[xiaozhi] device activated");
+        break;
+      } else {
+        Serial.printf("[xiaozhi] activation check failed: %s\n", refreshError.c_str());
+        dma_display->clearScreen();
+        drawIcon(connection_48, 8, 0, CONNECTION_48_WIDTH, CONNECTION_48_HEIGHT);
+        dma_display->setCursor(0, 48);
+        dma_display->printf("Startup Failed");
+        return;
+      }
+    }
+    delay(10);
   }
 
   network_transport.setCACertificate(
@@ -512,6 +542,8 @@ void setup() {
   
   clientStarted = true;
   dma_display->clearScreen();
+  // 喇叭启用
+  pinMode(BOARD_AUDIO_OUTPUT_SD, INPUT_PULLUP);
   Serial.println("[xiaozhi] ready, say 喵喵同学 to wakeup your device");
 
   xTaskCreatePinnedToCore(displayTask, "displayTask", 2048, NULL, 1, NULL, 0);
