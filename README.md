@@ -53,11 +53,11 @@
 ## Arduino库
 - ESP32 Arduino Core 3.x/4.x **coloz**已验证基线为3.3.11（ESP-IDF 5.5.5），我验证了3.3.12和3.3.13。如果你想用最新的4.0.0，可以按照[这个PR](https://github.com/coloz/xiaozhi-arduino/pull/2)修改下Xiaozhi Arduino库
 - Xiaozhi Arduino 直接将extras\arduino-libraries复制进Arduino IDE的libraries文件夹，或者从**coloz**的Xiaozhi Arduino仓库下载到Arduino IDE的libraries文件夹即可
-- ArduinoJson 7.x（Library Manager会依据library.properties安装）
+- ArduinoJson 7.x（Library Manager会依据library.properties安装，Xiaozhi Arduino库的依赖库）
 - ArduinoWebsockets 0.5.4或更新版本
 - ESP32 HUB75 MatrixPanel DMA 3.1.0或更新版本
 - Adafruit GFX Library 2.0.0或更新版本
-- Adafruit BusIO 1.17.0或更新版本
+- Adafruit BusIO 1.17.0或更新版本，Adafruit GFX Library的依赖库
 - AnimatedGIF 2.2.0或更新版本
 - WiFiManager 2.0.17或更新版本
 
