@@ -47,9 +47,10 @@
 | GPIO11   | LRC     |
 
 **我购买的MAX98357A模块SD引脚直连GPIO为左声道，请根据你自己的模块原理图来选择SD引脚的连接方式。SD连接ESP32-S3还有个好处是可以控制喇叭的工作时机，避免初始化期间的杂音！**
+
 **VIN连接5V时，可以驱动4Ω3W的喇叭；VIN连接3V3时，建议选择8Ω1W或8Ω2W的喇叭**
 
-## 用到的Arduino库
+## Arduino库
 - ESP32 Arduino Core 3.x/4.x（必需）**coloz**已验证基线为3.3.11（ESP-IDF 5.5.5），我验证了3.3.12和3.3.13。如果你想用最新的4.0.0，可以按照[这个PR](https://github.com/coloz/xiaozhi-arduino/pull/2)修改下Xiaozhi Arduino库
 - Xiaozhi Arduino（必需，直接将extras\arduino-libraries复制进Arduino IDE的libraries文件夹，或者从**coloz**的Xiaozhi Arduino仓库下载到Arduino IDE的libraries文件夹即可）
 - ArduinoJson 7.x（必需，Library Manager会依据library.properties安装，Xiaozhi Arduino库的依赖库）
