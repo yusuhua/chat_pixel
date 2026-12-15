@@ -32,7 +32,7 @@
 | GPIO14   | CLK    |
 | GPIO47   | DAT    |
 
-**我购买的PDM麦克风模块SEL引脚悬空，则默认左声道，请根据你自己的模块原理图来选择SEL引脚的连接方式**
+**我购买的PDM麦克风模块SEL引脚悬空，则默认左声道，请根据你自己的模块原理图来选择SEL引脚的连接方式。**
 
 - ESP32-S3连接MAX98357A
 
@@ -48,20 +48,20 @@
 
 **我购买的MAX98357A模块SD引脚直连GPIO为左声道，请根据你自己的模块原理图来选择SD引脚的连接方式。SD连接ESP32-S3还有个好处是可以控制喇叭的工作时机，避免初始化期间的杂音！**
 
-**VIN连接5V时，可以驱动4Ω3W的喇叭；VIN连接3V3时，建议选择8Ω1W或8Ω2W的喇叭**
+**VIN连接5V时，可以驱动4Ω3W的喇叭；VIN连接3V3时，建议选择8Ω1W或8Ω2W的喇叭。**
 
 ## Arduino库
-- ESP32 Arduino Core 3.x/4.x（必需）**coloz**已验证基线为3.3.11（ESP-IDF 5.5.5），我验证了3.3.12和3.3.13。如果你想用最新的4.0.0，可以按照[这个PR](https://github.com/coloz/xiaozhi-arduino/pull/2)修改下Xiaozhi Arduino库
-- Xiaozhi Arduino（必需，直接将extras\arduino-libraries复制进Arduino IDE的libraries文件夹，或者从**coloz**的Xiaozhi Arduino仓库下载到Arduino IDE的libraries文件夹即可）
-- ArduinoJson 7.x（必需，Library Manager会依据library.properties安装，Xiaozhi Arduino库的依赖库）
-- ArduinoWebsockets 0.5.4或更新版本（必需）
-- ESP32 HUB75 MatrixPanel DMA 3.1.0或更新版本（必需）
-- Adafruit GFX Library 2.0.0或更新版本（必需）
-- Adafruit BusIO 1.17.0或更新版本（必需）
-- AnimatedGIF 2.2.0或更新版本（必需）
-- WiFiManager 2.0.17或更新版本（必需）
+- ESP32 Arduino Core 3.x/4.x **coloz**已验证基线为3.3.11（ESP-IDF 5.5.5），我验证了3.3.12和3.3.13。如果你想用最新的4.0.0，可以按照[这个PR](https://github.com/coloz/xiaozhi-arduino/pull/2)修改下Xiaozhi Arduino库
+- Xiaozhi Arduino 直接将extras\arduino-libraries复制进Arduino IDE的libraries文件夹，或者从**coloz**的Xiaozhi Arduino仓库下载到Arduino IDE的libraries文件夹即可
+- ArduinoJson 7.x（Library Manager会依据library.properties安装）
+- ArduinoWebsockets 0.5.4或更新版本
+- ESP32 HUB75 MatrixPanel DMA 3.1.0或更新版本
+- Adafruit GFX Library 2.0.0或更新版本
+- Adafruit BusIO 1.17.0或更新版本
+- AnimatedGIF 2.2.0或更新版本
+- WiFiManager 2.0.17或更新版本
 
-**注意：带“或更新版本”的，推荐优先使用最新版本**
+**注意：带“或更新版本”的，推荐优先使用最新版本。**
 
 ## 烧录方法
 由于使用Arduino IDE编译后，语音唤醒model默认使用 _HI ESP_ ，因此建议安装使用[arduino-cli](https://docs.arduino.cc/arduino-cli/installation/)来进行编译和烧录。安装好arduino-cli后请按照如下步骤进行烧录：
