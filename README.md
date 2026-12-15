@@ -1,6 +1,6 @@
 # ChatPixel
 
-这是一个基于[Xiaozhi Arduino](https://github.com/coloz/xiaozhi-arduino)项目和[ESP32-HUB75-MatrixPanel-DMA](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA)项目实现的哆啦A梦语音助手，显示使用的是HUB75 RGB点阵屏。
+这是一个基于[Xiaozhi Arduino](https://github.com/coloz/xiaozhi-arduino)和[ESP32-HUB75-MatrixPanel-DMA](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA)项目实现的哆啦A梦语音助手，显示使用的是HUB75 RGB点阵屏。
 
 <div align="center">
   <img src="docs/example.jpg" width="75%" />
@@ -24,15 +24,30 @@
 
 - ESP32-S3连接HUB75 RGB全彩点阵屏
 
-我使用的是**ESP32-HUB75-MatrixPanel-DMA**项目中针对ESP32-S3的[默认引脚连接](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA/blob/master/src/platforms/esp32s3/esp32s3-default-pins.hpp)，E针脚随便选一个空闲的引脚即可。这样做的好处是不需要在代码中手动定义引脚配置，省去了不少时间，新手尤其推荐。
+我使用的是**ESP32-HUB75-MatrixPanel-DMA**项目中针对ESP32-S3的[默认引脚连接](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA/blob/master/src/platforms/esp32s3/esp32s3-default-pins.hpp)，E针脚随便选一个空闲的引脚即可（我这里选了GPIO1）。这样做的好处是不需要在代码中手动定义引脚配置，省去了不少时间，新手尤其推荐。
 
-- ESP32-S3连接MP34DT05 PDM麦克风
+- ESP32-S3连接PDM麦克风
 
 |  ESP32-S3 | PDM麦克风 |
 | :-------| :-------|
 | 3V3      | 3V     |
 | GND      | GND    |
-| SEL      | -      |
-| CLK      | GPIO14 |
-| DAT      | GPIO47 |
+| -        | SEL    |
+| GPIO14   | CLK    |
+| GPIO47   | DAT    |
 
+**我购买的PDM麦克风模块SEL引脚悬空，则默认左声道，请根据你自己的模块原理图来选择SEL引脚的连接方式**
+
+- ESP32-S3连接MAX98357A
+
+|  ESP32-S3 | MAX98357A |
+| :-------| :-------|
+| 5V       | VIN     |
+| GND      | GND     |
+| GPIO17   | SD      |
+| GND      | GAIN    |
+| GPIO13   | DIN     |
+| GPIO12   | BCLK    |
+| GPIO11   | LRC     |
+
+**我购买的MAX98357A模块SD引脚直连GPIO为左声道，请根据你自己的模块原理图来选择SD引脚的连接方式。SD连接ESP32-S3还有个好处是可以控制喇叭的工作时机，避免初始化期间的杂音！**
