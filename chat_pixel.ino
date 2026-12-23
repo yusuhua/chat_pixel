@@ -54,14 +54,10 @@
 #include <esp_mac.h>
 #include <cstring>
 
-xiaozhi::ArduinoWebSocketTransport network_transport;
+constexpr auto kPerformanceMode = xiaozhi::PerformanceProfile::LowLatency;
+
 xiaozhi::AsyncTransportConfig makeTransportConfig() {
-  xiaozhi::AsyncTransportConfig config;
-  config.control_event_queue_depth = 4;
-  config.receive_text_pool_depth = 1;
-  config.receive_binary_pool_depth = 1;
-  config.transmit_control_pool_depth = 3;
-  config.transmit_audio_pool_depth = 4;
+  xiaozhi::AsyncTransportConfig config = xiaozhi::transportFor(kPerformanceMode);
   config.maximum_text_bytes = 4096;
   config.maximum_binary_bytes = 1275 + 16;
   config.task_stack_in_psram = true;
@@ -70,12 +66,11 @@ xiaozhi::AsyncTransportConfig makeTransportConfig() {
   config.reconnect_after_disconnect = false;
   return config;
 }
-xiaozhi::AsyncTransport transport(network_transport, makeTransportConfig());
-xiaozhi::Client client(transport);
-xiaozhi::ClientRuntime runtime(client);
+xiaozhi::Assistant assistant(makeTransportConfig());
 
 I2sOpusAudioPort::Config makeAudioConfig() {
   I2sOpusAudioPort::Config config = xiaozhi_audio_board::makeConfig();
+  xiaozhi::tuneAudio(config, kPerformanceMode);
   config.inputTaskStackBytes = 4 * 1024;
   config.outputTaskStackBytes = 3 * 1024;
   config.wakeTaskStackBytes = 4 * 1024;
@@ -99,7 +94,7 @@ const I2sOpusAudioPort::Config audioConfig = makeAudioConfig();
 I2sOpusAudioPort audioPort(audioConfig);
 
 constexpr uint32_t kChatButtonDebounceMs = 40;
-volatile bool clientStarted = false;
+volatile bool assistantStarted = false;
 uint32_t lastHeartbeatMs = 0;
 uint32_t measuredWakeAudioHits = 0;
 uint32_t measuredWakeCaptureHits = 0;
@@ -145,21 +140,21 @@ void onEvent(const xiaozhi::Event& event) {
 }
 
 void toggleDialogue(const char* source) {
-  if (!runtime.ready()) {
-    Serial.printf("[xiaozhi] %s ignored: client is not ready\n", source);
+  if (!assistant.ready()) {
+    Serial.printf("[xiaozhi] %s ignored: assistant is not ready\n", source);
     return;
   }
-  if (runtime.state() == xiaozhi::State::Connecting) {
+  if (assistant.runtime().state() == xiaozhi::State::Connecting) {
     Serial.printf("[xiaozhi] %s ignored: already connecting\n", source);
     return;
   }
   Serial.printf("[xiaozhi] dialogue toggle from %s\n", source);
-  const bool accepted = runtime.state() == xiaozhi::State::Speaking
-                            ? runtime.requestAbortSpeaking()
-                            : runtime.requestToggleChat();
+  const bool accepted = assistant.runtime().state() == xiaozhi::State::Speaking
+                            ? assistant.requestAbortSpeaking()
+                            : assistant.requestToggleChat();
   if (!accepted) {
     Serial.printf("[xiaozhi] dialogue toggle failed in state=%s\n",
-                  runtime.stateName());
+                  assistant.runtime().stateName());
   }
 }
 
@@ -253,13 +248,16 @@ void GIFDraw(GIFDRAW *pDraw) {
 }
 
 void displayTask(void *pvParameters) {
-  while (clientStarted) {
-    if (runtime.stateName() == xiaozhi::stateName(xiaozhi::State::Speaking) && gif.open((uint8_t *)speak, sizeof(speak), GIFDraw)) {
-      while (gif.playFrame(true, NULL)) {}
-      gif.close();
-    } else if (gif.open((uint8_t *)listen, sizeof(listen), GIFDraw)) {
-      while (gif.playFrame(true, NULL)) {}
-      gif.close();
+  while (assistantStarted) {
+    if (assistant.ready()) {
+      if (assistant.runtime().stateName() == xiaozhi::stateName(xiaozhi::State::Speaking) &&
+          gif.open((uint8_t *)speak, sizeof(speak), GIFDraw)) {
+        while (gif.playFrame(true, NULL)) {}
+        gif.close();
+      } else if (gif.open((uint8_t *)listen, sizeof(listen), GIFDraw)) {
+        while (gif.playFrame(true, NULL)) {}
+        gif.close();
+      }
     }
     vTaskDelay(1);
   }
@@ -296,7 +294,7 @@ void registerSetBrightnessMcp() {
   };
 
   std::string error;
-  if (!client.mcp().addTool(std::move(tool), &error)) {
+  if (!assistant.addTool(std::move(tool), &error)) {
     Serial.printf("[mcp] set brightness: %s\n", error.c_str());
   }
 }
@@ -314,7 +312,7 @@ void registerGetBrightnessMcp() {
   };
 
   std::string error;
-  if (!client.mcp().addTool(std::move(tool), &error)) {
+  if (!assistant.addTool(std::move(tool), &error)) {
     Serial.printf("[mcp] get brightness: %s\n", error.c_str());
   }
 }
@@ -328,7 +326,8 @@ void setup() {
   delay(250);
 
   // 喇叭静音
-  pinMode(BOARD_AUDIO_OUTPUT_SD, INPUT_PULLDOWN);
+  digitalWrite(BOARD_AUDIO_OUTPUT_SD, LOW);
+  pinMode(BOARD_AUDIO_OUTPUT_SD, OUTPUT);
 
   // 优先尝试从外部PSRAM分配
   if (psramFound()) {
@@ -404,78 +403,49 @@ void setup() {
   dma_display->setCursor(0, 48);
   dma_display->print("WIFI Connected");
   
-  // 小智AI云服务认证
-  xiaozhi::ClientConfig config;
-  xiaozhi::ProvisioningResult provisioning;
-  std::string provisioningError;
-  xiaozhi::OfficialServiceOptions serviceOptions;
-  serviceOptions.board_type = XIAOZHI_DEVICE_BOARD_TYPE;
-  serviceOptions.board_name = XIAOZHI_DEVICE_BOARD_NAME;
-  if (!xiaozhi::ArduinoOfficialService::configure(
-          config, provisioning, provisioningError, serviceOptions)) {
-    Serial.printf("[xiaozhi] provisioning failed: %s\n", provisioningError.c_str());
-    dma_display->clearScreen();
-    drawIcon(error_48, 8, 0, ERROR_48_WIDTH, ERROR_48_HEIGHT);
-    dma_display->setCursor(0, 48);
-    dma_display->print("Provisioning Failed");
-    return;
-  }
-
-  config.max_json_bytes = 4096;
-  config.max_audio_payload_bytes = 1275;
-  config.enable_server_aec = false;
-  config.enable_voice_barge_in = false;
-  Serial.printf("[xiaozhi] official WebSocket protocol v%u, token present=%s\n",
-                config.protocol_version,
-                config.authorization.empty() ? "no" : "yes");
+  // 小智AI云服务认证和网络初始化全部交给 Assistant 后台任务。
+  xiaozhi::AssistantConfig assistantConfig;
+  assistantConfig.wifi_ssid = WiFi.SSID().c_str();
+  assistantConfig.wifi_password = WiFi.psk().c_str();
+  assistantConfig.official.board_type = XIAOZHI_DEVICE_BOARD_TYPE;
+  assistantConfig.official.board_name = XIAOZHI_DEVICE_BOARD_NAME;
+  assistantConfig.client.max_json_bytes = 4096;
+  assistantConfig.client.max_audio_payload_bytes = 1275;
+  assistantConfig.client.enable_server_aec = false;
+  assistantConfig.client.enable_voice_barge_in = false;
+  assistantConfig.root_ca = xiaozhi::ArduinoOfficialService::rootCACertificate();
+  xiaozhi::tuneAssistant(assistantConfig, kPerformanceMode);
   Serial.printf("[audio] server AEC=%s voice barge-in=%s\n",
-                config.enable_server_aec ? "on" : "off",
-                config.enable_voice_barge_in ? "on" : "off");
+                assistantConfig.client.enable_server_aec ? "on" : "off",
+                assistantConfig.client.enable_voice_barge_in ? "on" : "off");
   Serial.printf("[wake] word interruption=%s\n",
                 audioConfig.enableWakeWordInterruption ? "on" : "off");
 
-  // 设备激活验证
-  std::string activationCode;
-  uint32_t lastCheckMs = millis();
-  while (provisioning.activation.present && !provisioning.activation.code.empty()) {
-    if (provisioning.activation.code != activationCode) {
-      activationCode = provisioning.activation.code;
-      Serial.printf("[xiaozhi] activation code=%s message=%s\n",
-                  provisioning.activation.code.c_str(),
-                  provisioning.activation.message.c_str());
+  // 配置回调函数
+  xiaozhi::AssistantCallbacks callbacks;
+  callbacks.on_startup = [](const xiaozhi::AssistantStartup& startup) {
+    Serial.printf("[xiaozhi] startup[%s] attempt=%lu: %s\n",
+                  xiaozhi::assistantStageName(startup.stage),
+                  static_cast<unsigned long>(startup.attempt),
+                  startup.message.c_str());
+    if (startup.stage == xiaozhi::AssistantStage::Ready) {
+      digitalWrite(BOARD_AUDIO_OUTPUT_SD, HIGH);
+      Serial.println("[xiaozhi] ready, say 喵喵同学 to wakeup your device");
+    } else if (startup.stage == xiaozhi::AssistantStage::Activating &&
+        !startup.activation_code.empty()) {
       dma_display->clearScreen();
       drawIcon(connection_48, 8, 0, CONNECTION_48_WIDTH, CONNECTION_48_HEIGHT);
       dma_display->setCursor(0, 48);
-      dma_display->printf("XiaoZhi code:%s", activationCode.c_str());
+      dma_display->printf("XiaoZhi code:%s", startup.activation_code.c_str());
+    } else if (startup.stage == xiaozhi::AssistantStage::Error ||
+               startup.stage == xiaozhi::AssistantStage::Retrying) {
+      digitalWrite(BOARD_AUDIO_OUTPUT_SD, LOW);
+      dma_display->clearScreen();
+      drawIcon(error_48, 8, 0, ERROR_48_WIDTH, ERROR_48_HEIGHT);
+      dma_display->setCursor(0, 48);
+      dma_display->print(startup.message.c_str());
     }
-    if (millis() - lastCheckMs >= 1000) {
-      lastCheckMs = millis();
-      xiaozhi::ProvisioningResult updatedProvisioning;
-      std::string refreshError;
-      const bool configured = xiaozhi::ArduinoOfficialService::configure(
-        config, updatedProvisioning, refreshError, serviceOptions);
-      if (updatedProvisioning.activation.present && !updatedProvisioning.activation.code.empty()) {
-        provisioning = updatedProvisioning;
-      } else if (configured) {
-        Serial.println("[xiaozhi] device activated");
-        break;
-      } else {
-        Serial.printf("[xiaozhi] activation check failed: %s\n", refreshError.c_str());
-        dma_display->clearScreen();
-        drawIcon(connection_48, 8, 0, CONNECTION_48_WIDTH, CONNECTION_48_HEIGHT);
-        dma_display->setCursor(0, 48);
-        dma_display->printf("Startup Failed");
-        return;
-      }
-    }
-    delay(10);
-  }
-
-  network_transport.setCACertificate(
-      xiaozhi::ArduinoOfficialService::rootCACertificate());
-
-  // 配置回调函数
-  xiaozhi::Callbacks callbacks;
+  };
   callbacks.on_event = onEvent;
   callbacks.on_wake_word = [](const std::string& wakeWord) {
     const auto wake = audioPort.wakeStats();
@@ -510,14 +480,14 @@ void setup() {
     downlinkAudioBytes += static_cast<uint32_t>(meta.opus_bytes);
   };
   callbacks.on_error = [](xiaozhi::ErrorCode code, const std::string& message) {
-    if (code != xiaozhi::ErrorCode::TransportDisconnected) {
+    if (code == xiaozhi::ErrorCode::TransportDisconnected) {
       Serial.println("[xiaozhi] transport disconnected");
     }
     Serial.printf("[xiaozhi] error[%s]: %s\n", xiaozhi::errorName(code),
                   message.c_str());
   };
 
-  if (!client.attachAudioPort(&audioPort)) {
+  if (!assistant.attachAudioPort(&audioPort)) {
     Serial.println("[audio] failed to attach I2S/Opus audio port");
     dma_display->clearScreen();
     drawIcon(error_48, 8, 0, ERROR_48_WIDTH, ERROR_48_HEIGHT);
@@ -530,8 +500,7 @@ void setup() {
   registerSetBrightnessMcp();
   registerGetBrightnessMcp();
 
-  xiaozhi::ClientRuntimeConfig runtimeConfig;
-  if (!runtime.begin(config, callbacks, runtimeConfig)) {
+  if (!assistant.begin(assistantConfig, callbacks)) {
     Serial.println("CHECK SERIAL LOG");
     dma_display->clearScreen();
     drawIcon(error_48, 8, 0, ERROR_48_WIDTH, ERROR_48_HEIGHT);
@@ -540,18 +509,16 @@ void setup() {
     return;
   }
   
-  clientStarted = true;
+  assistantStarted = true;
   dma_display->clearScreen();
-  // 喇叭启用
-  pinMode(BOARD_AUDIO_OUTPUT_SD, INPUT_PULLUP);
-  Serial.println("[xiaozhi] ready, say 喵喵同学 to wakeup your device");
+  Serial.println("[xiaozhi] startup accepted; speaker stays muted until ready");
 
   xTaskCreatePinnedToCore(displayTask, "displayTask", 2048, NULL, 1, NULL, 0);
 }
 
 void loop() {
-  if (clientStarted) {
-    runtime.loop();
+  if (assistantStarted) {
+    assistant.loop();
     pollDialogueTriggers();
   }
 
@@ -559,9 +526,9 @@ void loop() {
   if (now - lastHeartbeatMs >= 5000) {
     lastHeartbeatMs = now;
     Serial.printf(
-      "[heartbeat] wifi=%d client=%s audio=%lu/%lu internal_free=%lu, "
+      "[heartbeat] wifi=%d assistant=%s audio=%lu/%lu internal_free=%lu, "
       "largest_internal_block=%lu, heap=%lu free_psram=%lu\n",
-      static_cast<int>(WiFi.status()), runtime.stateName(), 
+      static_cast<int>(WiFi.status()), assistant.runtime().stateName(),
       static_cast<unsigned long>(downlinkAudioFrames),
       static_cast<unsigned long>(downlinkAudioBytes),
       esp_get_free_internal_heap_size(),

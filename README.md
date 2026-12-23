@@ -51,8 +51,10 @@
 **VIN连接5V时，可以驱动4Ω3W的喇叭；VIN连接3V3时，建议选择8Ω1W或8Ω2W的喇叭。**
 
 ## Arduino库
-- ESP32 Arduino Core 3.x/4.x **coloz**已验证基线为3.3.11（ESP-IDF 5.5.5），我验证了3.3.12和3.3.13。如果你想用最新的4.0.0，可以按照[这个PR](https://github.com/coloz/xiaozhi-arduino/pull/2)修改下Xiaozhi Arduino库
-- Xiaozhi Arduino 直接将extras\arduino-libraries复制进Arduino IDE的libraries文件夹，或者从**coloz**的Xiaozhi Arduino仓库下载到Arduino IDE的libraries文件夹即可
+- ESP32 Arduino Core 3.x/4.x **coloz**已验证基线为3.3.11和3.3.12（ESP-IDF 5.5.5），我验证了3.3.13和4.0.0
+- Xiaozhi Arduino 直接将extras\arduino-libraries\xiaozhi-arduino复制进Arduino IDE的libraries文件夹，或者从**coloz**的Xiaozhi Arduino仓库下载到Arduino IDE的libraries文件夹即可
+- EspressifOpus 直接将extras\arduino-libraries\EspressifOpus复制进Arduino IDE的libraries文件夹，或者从Xiaozhi Arduino库的extras\arduino-libraries中复制亦可
+- EspressifEs8311 直接将extras\arduino-libraries\EspressifEs8311复制进Arduino IDE的libraries文件夹，或者从Xiaozhi Arduino库的extras\arduino-libraries中复制亦可
 - ArduinoJson 7.x（Library Manager会依据library.properties安装，Xiaozhi Arduino库的依赖库）
 - ArduinoWebsockets 0.5.4或更新版本
 - ESP32 HUB75 MatrixPanel DMA 3.1.0或更新版本
@@ -93,7 +95,7 @@ arduino-cli upload -p COM7 --fqbn "esp32:esp32:esp32s3:FlashSize=16M,PartitionSc
 **要不然它不知道你在叫它哦~！角色音色推荐和哆啦A梦最接近的“`樱桃丸子`”，你也可以选择自己喜欢的其它音色。** 
 
 ## 唤醒词
-默认唤醒词我使用的是 **喵喵同学** ，当然你也可以根据自己的喜好调整唤醒词，只需要将chat_pixel.ino中的唤醒词配置代码更改下，再根据[esp-sr-model-tool](https://github.com/KiWi233333/esp-sr-model-tool)这个项目生成新的唤醒词srmodels.bin，重新编译和烧录就可以了。
+默认唤醒词我使用的是 **喵喵同学** ，当然你也可以根据自己的喜好调整唤醒词，只需要将**chat_pixel.ino**中的唤醒词配置代码更改下，再根据[esp-sr-model-tool](https://github.com/KiWi233333/esp-sr-model-tool)这个项目生成新的唤醒词**srmodels.bin**，重新编译和烧录就可以了。
 
 ## 写在最后
 希望大家喜欢这个可爱的哆啦A梦语音助手，也希望更多的初学者能体会到嵌入式开发的乐趣。大家可以基于本项目的MCP示例，增加一些自己的语音功能。也可以给它增加各种传感器（如：光敏传感器、加速度传感器、RTC模块等），让它的功能更加丰富~！
