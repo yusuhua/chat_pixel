@@ -248,18 +248,29 @@ void GIFDraw(GIFDRAW *pDraw) {
 }
 
 void displayTask(void *pvParameters) {
+  bool gifOpen = false;
+  bool showingSpeech = false;
   while (assistantStarted) {
     if (assistant.ready()) {
-      if (assistant.runtime().stateName() == xiaozhi::stateName(xiaozhi::State::Speaking) &&
-          gif.open((uint8_t *)speak, sizeof(speak), GIFDraw)) {
-        while (gif.playFrame(true, NULL)) {}
-        gif.close();
-      } else if (gif.open((uint8_t *)listen, sizeof(listen), GIFDraw)) {
-        while (gif.playFrame(true, NULL)) {}
-        gif.close();
+      const bool playbackActive = !audioPort.playbackIdle();
+      if (!gifOpen || playbackActive != showingSpeech) {
+        if (gifOpen) {
+          gif.close();
+        }
+        showingSpeech = playbackActive;
+        const uint8_t *animation = showingSpeech ? speak : listen;
+        const size_t animationSize = showingSpeech ? sizeof(speak) : sizeof(listen);
+        gifOpen = gif.open((uint8_t *)animation, animationSize, GIFDraw);
       }
+      if (gifOpen && !gif.playFrame(true, NULL)) {
+        gif.close();
+        gifOpen = false;
+      }
+    } else if (gifOpen) {
+      gif.close();
+      gifOpen = false;
     }
-    vTaskDelay(1);
+    vTaskDelay(pdMS_TO_TICKS(1));
   }
   vTaskDelete(NULL);
 }
@@ -537,19 +548,20 @@ void loop() {
       static_cast<unsigned long>(ESP.getFreePsram()));
     const auto wake = audioPort.wakeStats();
     Serial.printf("[wake-status] on=%u capture=%u reads=%lu partial=%lu frames=%lu "
-                  "hits=%lu peak=%lu rms=%lu ch=%c ref=%lu clean=%lu aec=%lu aec_us=%lu aec_on=%u clip=%lu mic_db=%.0f\n",
+                  "hits=%lu peak=%lu rms=%lu capture_rms=%lu ch=%c ref=%lu clean=%lu aec=%lu aec_us=%lu aec_on=%u clip=%lu\n",
                   wake.enabled, wake.capturing,
                   static_cast<unsigned long>(wake.reads),
                   static_cast<unsigned long>(wake.partialReads),
                   static_cast<unsigned long>(wake.frames),
                   static_cast<unsigned long>(wake.detections),
                   static_cast<unsigned long>(wake.peak),
-                  static_cast<unsigned long>(wake.rms), wake.channel,
+                  static_cast<unsigned long>(wake.rms),
+                  static_cast<unsigned long>(wake.captureRms), wake.channel,
                   static_cast<unsigned long>(wake.referenceRms),
                   static_cast<unsigned long>(wake.cleanRms),
                   static_cast<unsigned long>(wake.aecFrames),
                   static_cast<unsigned long>(wake.maximumAecUs), wake.aecActive,
-                  static_cast<unsigned long>(wake.clippedReads), wake.microphoneGainDb);
+                  static_cast<unsigned long>(wake.clippedReads));
   }
 
   delay(1);
