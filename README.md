@@ -51,7 +51,7 @@
 **VIN连接5V时，可以驱动4Ω3W的喇叭；VIN连接3V3时，建议选择8Ω1W或8Ω2W的喇叭。**
 
 ## Arduino库
-- ESP32 Arduino Core 3.x/4.x `coloz`已验证基线为3.3.11和3.3.12（ESP-IDF 5.5.5），我验证了3.3.13和4.0.0
+- ESP32 Arduino Core 3.x/4.x coloz已验证基线为3.3.11和3.3.12（ESP-IDF 5.5.5），我验证了3.3.13和4.0.0
 - Xiaozhi Arduino 直接将extras\arduino-libraries\xiaozhi-arduino复制进Arduino IDE的libraries文件夹，或者从**coloz**的Xiaozhi Arduino仓库下载到Arduino IDE的libraries文件夹即可
 - EspressifOpus 从Xiaozhi Arduino库的extras\arduino-libraries中复制进Arduino IDE的libraries文件夹
 - EspressifEs8311 从Xiaozhi Arduino库的extras\arduino-libraries中复制进Arduino IDE的libraries文件夹
