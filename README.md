@@ -6,9 +6,9 @@
 </div>
 
 ## 开发经历
-几年前，在Github里发现了`jnthas`的[ClockWise](https://github.com/jnthas/clockwise)项目，非常感兴趣，自己尝试做了几个。后来在B站看到了UP主`造物计划`的[CAPTURED LIGHT PIXELS](https://www.bilibili.com/video/BV1GaMvzoEtf?spm_id_from=333.788.videopod.sections&vd_source=af0cc7cc311b10fd40b3ff6483f42c95)时光像素时钟，真的被惊艳到了。这位UP主的源代码虽然不开源，但是制作方法是公开的，固件也是免费的，格局非常大！
+几年前，在Github里发现了**jnthas**的[ClockWise](https://github.com/jnthas/clockwise)项目，非常感兴趣，自己尝试做了几个。后来在B站看到了UP主**造物计划**的[CAPTURED LIGHT PIXELS](https://www.bilibili.com/video/BV1GaMvzoEtf?spm_id_from=333.788.videopod.sections&vd_source=af0cc7cc311b10fd40b3ff6483f42c95)时光像素时钟，真的被惊艳到了。这位UP主的源代码虽然不开源，但是制作方法是公开的，固件也是免费的，格局非常大！
 
-再后来，`虾哥`的[小智AI](https://github.com/78/xiaozhi-esp3)项目火了，我又开始学习小智AI这个语音助手。逐渐的，我萌生了一个想法，为什么不把**RGB点阵屏**与小**智AI**结合起来呢？然而受限于自己当时的技术能力，这个想法没能实现。直到我近期看到了`coloz`的[Xiaozhi Arduino](https://github.com/coloz/xiaozhi-arduino)项目，它大大简化了小智AI项目的开发成本，之前的梦想终于得以实现！
+再后来，**虾哥**的[小智AI](https://github.com/78/xiaozhi-esp3)项目火了，我又开始学习小智AI这个语音助手。逐渐的，我萌生了一个想法，为什么不把`RGB点阵屏`与`小智AI`结合起来呢？然而受限于自己当时的技术能力，这个想法没能实现。直到我近期看到了**coloz**的[Xiaozhi Arduino](https://github.com/coloz/xiaozhi-arduino)项目，它大大简化了小智AI项目的开发成本，之前的梦想终于得以实现！
 
 ## 物料清单
 - HUB75 RGB全彩点阵屏（64x64，推荐间距2.5mm）
@@ -53,13 +53,13 @@
 ## Arduino库
 - ESP32 Arduino Core 3.x/4.x `coloz`已验证基线为3.3.11和3.3.12（ESP-IDF 5.5.5），我验证了3.3.13和4.0.0
 - Xiaozhi Arduino 直接将extras\arduino-libraries\xiaozhi-arduino复制进Arduino IDE的libraries文件夹，或者从**coloz**的Xiaozhi Arduino仓库下载到Arduino IDE的libraries文件夹即可
-- EspressifOpus 从**Xiaozhi Arduino**库的extras\arduino-libraries中复制进Arduino IDE的libraries文件夹
-- EspressifEs8311 从**Xiaozhi Arduino**库的extras\arduino-libraries中复制进Arduino IDE的libraries文件夹
-- ArduinoJson 7.x（Library Manager会依据library.properties安装，**Xiaozhi Arduino**库的依赖库）
+- EspressifOpus 从Xiaozhi Arduino库的extras\arduino-libraries中复制进Arduino IDE的libraries文件夹
+- EspressifEs8311 从Xiaozhi Arduino库的extras\arduino-libraries中复制进Arduino IDE的libraries文件夹
+- ArduinoJson 7.x（Library Manager会依据library.properties安装）
 - ArduinoWebsockets 0.5.4或更新版本
 - ESP32 HUB75 MatrixPanel DMA 3.1.0或更新版本
 - Adafruit GFX Library 2.0.0或更新版本
-- Adafruit BusIO 1.17.0或更新版本，**Adafruit GFX Library**的依赖库
+- Adafruit BusIO 1.17.0或更新版本
 - AnimatedGIF 2.2.0或更新版本
 - WiFiManager 2.0.17或更新版本
 
@@ -95,7 +95,7 @@ arduino-cli upload -p COM7 --fqbn "esp32:esp32:esp32s3:FlashSize=16M,PartitionSc
 **要不然它不知道你在叫它哦~！角色音色推荐和哆啦A梦最接近的“`樱桃丸子`”，你也可以选择自己喜欢的其它音色。** 
 
 ## 唤醒词
-默认唤醒词我使用的是 **喵喵同学** ，当然你也可以根据自己的喜好调整唤醒词，只需要将`chat_pixel.ino`中的唤醒词配置代码更改下，再根据[esp-sr-model-tool](https://github.com/KiWi233333/esp-sr-model-tool)这个项目生成新的唤醒词`srmodels.bin`，重新编译和烧录就可以了。
+默认唤醒词我使用的是 **喵喵同学** ，当然你也可以根据自己的喜好调整唤醒词，只需要将chat_pixel.ino中的唤醒词配置代码更改下，再根据[esp-sr-model-tool](https://github.com/KiWi233333/esp-sr-model-tool)这个项目生成新的唤醒词srmodels.bin，重新编译和烧录就可以了。
 
 ## 写在最后
 希望大家喜欢这个可爱的哆啦A梦语音助手，也希望更多的初学者能体会到嵌入式开发的乐趣。大家可以基于本项目的MCP示例，增加一些自己的语音功能。也可以给它增加各种传感器（如：光敏传感器、加速度传感器、RTC模块等），让它的功能更加丰富~！
