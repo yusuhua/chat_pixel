@@ -351,8 +351,19 @@ void setup() {
 
   // 硬件检查
   HUB75_I2S_CFG mxconfig(PANEL_RES_X, PANEL_RES_Y, PANEL_CHAIN);
+  // 蓝绿交换
+  // int8_t temp = mxconfig.gpio.g1;
+  // mxconfig.gpio.g1 = mxconfig.gpio.b1;
+  // mxconfig.gpio.b1 = temp;
+  // temp = mxconfig.gpio.g2;
+  // mxconfig.gpio.g2 = mxconfig.gpio.b2;
+  // mxconfig.gpio.b2 = temp;
+  // 旋转90度：0-不旋转 1-顺时针90度 2-180度 3-顺时针270度（逆时针90度）
+  // dma_display->setRotation(1);
+
   mxconfig.gpio.e = E_PIN;
   mxconfig.clkphase = false;
+  // mxconfig.driver = HUB75_I2S_CFG::FM6126A;
   dma_display = new MatrixPanel_I2S_DMA(mxconfig);
   dma_display->begin();
   prefs.begin("screen", false);
